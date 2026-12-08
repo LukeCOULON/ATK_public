@@ -1,21 +1,102 @@
-# ATK — ARLU Dev Tools Kits (v0.1.0)
+# ATK — ARLU Dev Tools Kits
 
-Sauvegardes ZIP, environnements virtuels et serveur MCP de développement.
+[English](#english) · [Français](#français)
 
-## Installation
+<a id="english"></a>
+## English
 
-Installez Python 3.12 ou plus récent, puis lancez ATK.
+ATK is a local PySide6 application for managing development projects, ZIP backups, Python environments, external scripts, and an MCP server. Python 3.12 or newer is required.
 
-- Windows — `py -3 ATK_launcher.py`
-- Linux et macOS — `python3 ATK_launcher.py`
+### Install and launch
 
-Le lanceur crée le dossier `.venv` à côté du script, installe les paquets de
-`requirements.txt` compatibles avec votre système, puis ouvre l’interface.
-Aux lancements suivants, il réutilise cet environnement et complète les dépendances
-si nécessaire. La première installation nécessite une connexion au dépôt de paquets.
-Sous Debian ou Ubuntu, installez aussi le paquet `python3-venv` si votre Python le nécessite.
+- Windows: `py -3 ATK_launcher.py`
+- Linux and macOS: `python3 ATK_launcher.py`
 
-## Ligne de commande
+The launcher creates `.venv` beside itself, installs the compatible packages from `requirements.txt`, and opens the interface. An internet connection is needed for the initial package installation. On Debian or Ubuntu, install `python3-venv` if your Python installation needs it. Projects are created under `Documents/ATK/` by default; set `ATK_HOME` to use another directory.
+
+### Command line
+
+```bash
+python ATK_launcher.py create MyProject
+python ATK_launcher.py import /path/to/folder --name MyProject
+python ATK_launcher.py list
+python ATK_launcher.py backup MyProject
+python ATK_launcher.py backups MyProject
+python ATK_launcher.py restore MyProject 2026-12-08_20-30-00.zip
+python ATK_launcher.py venv MyProject
+python ATK_launcher.py install MyProject
+python ATK_launcher.py serve MyProject --level development
+```
+
+On systems without a `python` command, use `python3` instead.
+
+### Projects and interface
+
+The sidebar opens the project's **Backups**, **Environment**, **MCP Server**, **Settings**, and **Shop** pages. The home screen can search projects, open a project folder in the operating system's file manager, move a project using the native folder picker, or send it to the system Trash after confirmation. A move updates the project registry. A destination that already contains a folder with the same name is rejected. Folder import and browsing also use the native picker.
+
+Project locations are listed in `<ATK_HOME>/projects.txt`, one absolute UTF-8 path per line. This file records locations, not copies of project files. ATK also discovers projects directly under its default project directory. Missing or disconnected locations remain visible as unavailable entries.
+
+The interface offers light and dark themes, a collapsible activity log, keyboard accessible inline confirmations, and a minimum window size of 820 × 650. Press Escape to cancel an inline dialog. The visual components live in `interface/design.py`.
+
+### Backups
+
+Backups are ZIP archives of a project's `source/` directory. Exclusions such as `.venv`, `node_modules`, and caches can be edited in **Settings**; a full backup ignores the exclusions. Symbolic links are reported and omitted. Restoring first creates a safety backup and keeps excluded files and existing links.
+
+Enable **Automatic backups** in project **Settings** and choose an interval from 1 to 10,080 minutes. ATK creates them while the project is open and the application is running. If another operation is busy, the backup waits until it finishes. Created archives appear in the backup list and activity log.
+
+### Shop
+
+The Shop installs selected files from GitHub into the active project's `source/` directory:
+
+- [QRNativeGen](https://github.com/LukeCOULON/native_qrcode_pygenerator): installs `qrnativegen.py`. Example from `source/`: `python qrnativegen.py https://example.com --save qrcode.png`.
+- [Web Deploy Kit](https://github.com/LukeCOULON/web_deploy_kit): installs `deploy.py` and `web_deploy/`. Run `python deploy.py` from `source/`. It requires Python with Tkinter; Caddy and cloudflared are separate optional programs for specific features.
+
+Use **View on GitHub** to inspect a repository, **Install** to add it, **Cancel installation** to stop a download, and **Open source/** to open the project directory in the system file manager. The Shop downloads a fixed revision from the repository's `main` branch without requiring Git. It does not execute scripts or install their dependencies. Existing files are never overwritten; failed or canceled installs remove files added during that attempt. The revision, date, and file hashes are stored in `ATK_core/shop/<tool>/manifest.json`, together with the repository's README and license when available. Installation state is per project. Automatic updates and removal of Shop tools are not yet provided. The catalog is defined in `core/shop.py`.
+
+### Connect an MCP client
+
+1. Start the server from the **MCP Server** page or with `serve`.
+2. Copy the client configuration in ATK or from `Mcp/client_config.json`. It uses the common `mcpServers` format; some clients need a different format. The client must support Streamable HTTP and an `Authorization` header.
+3. Copy the agent instructions from ATK or `Mcp/prompt.txt`.
+4. Open **MCP Guide** at `http://127.0.0.1:<port>/` for a local setup walkthrough. The MCP endpoint is `/mcp`.
+
+`client_config.json` and `token.json` contain the project token. Keep them private. The guide page does not display the token; `/mcp` requires Bearer authentication.
+
+### Security
+
+**ATK is not a sandbox.** At permission levels that allow `run_python`, an agent can run code with your operating system permissions, including reading, changing, or deleting files outside ATK's confirmation flow. Use the Read level or an isolated virtual machine/container for untrusted code. The server listens only on `127.0.0.1` and requires a token. Sensitive operations can require confirmation; without an interactive interface or terminal, they are denied. Secret masking in output and logs is best effort.
+
+### Update ATK
+
+Use **Update ATK** in the sidebar. ATK compares its local version with the version and revision on the `main` branch of [LukeCOULON/ATK_public](https://github.com/LukeCOULON/ATK_public), then lists files that would change before asking for confirmation. The updater replaces application files, leaving projects, backups, virtual environments, and personal data outside its scope. Restart ATK afterward to load updated code and dependencies.
+
+**Update history** displays the latest 20 entries. The complete journal and installed revision are saved beside the launcher in `.atk_updates/history.json` and `.atk_updates/state.json`. If file replacement fails, already changed files are restored. The GitHub repository must be publicly accessible, or accessible without authentication from this machine.
+
+### Tests
+
+```bash
+.venv/bin/python -m pytest                  # Linux and macOS
+.venv\Scripts\python.exe -m pytest          # Windows
+QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest tests/test_interface.py -q
+```
+
+The interface tests use temporary projects and an offscreen Qt backend. Native window behavior should also be checked on macOS and Windows before distribution. Version notes are in `docs/ETAT_v0.1.md`.
+
+---
+
+<a id="français"></a>
+## Français
+
+ATK est une application locale PySide6 pour gérer des projets de développement, des sauvegardes ZIP, des environnements Python, des scripts externes et un serveur MCP. Python 3.12 ou plus récent est nécessaire.
+
+### Installation et lancement
+
+- Windows : `py -3 ATK_launcher.py`
+- Linux et macOS : `python3 ATK_launcher.py`
+
+Le lanceur crée `.venv` à côté de lui, installe les paquets compatibles de `requirements.txt`, puis ouvre l'interface. La première installation des paquets nécessite une connexion Internet. Sous Debian ou Ubuntu, installez `python3-venv` si votre installation de Python le demande. Par défaut, les projets sont créés dans `Documents/ATK/` ; la variable `ATK_HOME` permet de choisir un autre dossier.
+
+### Ligne de commande
 
 ```bash
 python ATK_launcher.py create MonProjet
@@ -29,148 +110,56 @@ python ATK_launcher.py install MonProjet
 python ATK_launcher.py serve MonProjet --level development
 ```
 
-Les projets sont créés dans `Documents/ATK/`. La variable `ATK_HOME` permet de choisir
-un autre dossier.
+Si la commande `python` est absente, utilisez `python3`.
 
-## Connecter un agent
+### Projets et interface
 
-1. Démarrer le serveur (onglet « Serveur MCP » ou `serve`).
-2. Ajouter au client le contenu de `Mcp/client_config.json` (format `mcpServers` ; certains
-   clients utilisent un autre format). Le client doit gérer HTTP Streamable et un en-tête
-   `Authorization`.
-3. Donner à l'agent le prompt (`Mcp/prompt.txt`).
+La barre latérale donne accès aux pages **Sauvegardes**, **Environnement**, **Serveur MCP**, **Paramètres** et **Shop** du projet. Depuis l'accueil, vous pouvez rechercher un projet, ouvrir son dossier dans le gestionnaire de fichiers de l'OS, le déplacer avec le sélecteur natif ou l'envoyer à la corbeille après confirmation. Le déplacement actualise le registre des projets. Un dossier de même nom déjà présent à destination bloque l'opération. L'importation et l'ouverture d'un dossier utilisent aussi le sélecteur natif.
 
-`client_config.json` et `token.json` contiennent le jeton du projet : ne pas les partager.
+Les emplacements sont listés dans `<ATK_HOME>/projects.txt`, à raison d'un chemin absolu UTF-8 par ligne. Ce fichier contient des emplacements, pas des copies des sources. ATK détecte aussi les projets présents directement dans son dossier habituel. Les emplacements absents ou sur un disque déconnecté restent visibles comme indisponibles.
 
-## Sécurité : à lire
+L'interface propose les thèmes clair et sombre, un journal d'activité repliable, des confirmations intégrées accessibles au clavier et une taille minimale de 820 × 650. Échap annule un dialogue intégré. Les composants visuels sont dans `interface/design.py`.
 
-- **ATK n'est pas un bac à sable.** Aux niveaux Développement et Avancé, l'agent peut exécuter
-  du Python avec vos droits (`run_python`) : il peut alors lire, modifier ou supprimer tout ce
-  que vous pouvez, **sans passer par les confirmations d'ATK**. Les confirmations et les filtres
-  de chemins encadrent les outils, pas le code exécuté. Pour du code non fiable : niveau
-  Lecture, ou machine virtuelle / conteneur.
-- Niveau par défaut : Développement.
-- Écoute sur 127.0.0.1 uniquement, jeton obligatoire.
-- `create_venv`, `install_dependencies` et `restore_backup` demandent votre accord à chaque
-  appel. Sans interface ni terminal interactif, ils sont refusés.
-- Le masquage des secrets dans les sorties et journaux est un filtre au mieux.
+### Sauvegardes
 
-## Comportement des sauvegardes
+Les sauvegardes sont des archives ZIP du dossier `source/` du projet. Les exclusions comme `.venv`, `node_modules` et les caches sont réglables dans **Paramètres** ; une sauvegarde complète les ignore. Les liens symboliques sont signalés et omis. Une restauration crée d'abord une sauvegarde de sécurité et conserve les fichiers exclus ainsi que les liens existants.
 
-- Les exclusions (`.venv`, `node_modules`, caches) sont réglables ; « sauvegarde complète »
-  les ignore.
-- Les liens symboliques ne sont pas archivés (ils sont signalés).
-- La restauration crée d'abord une sauvegarde de sécurité, remplace `source/`, et conserve
-  les éléments exclus et les liens existants.
+Activez les **sauvegardes automatiques** dans les **Paramètres** du projet et choisissez un intervalle de 1 à 10 080 minutes. ATK les crée tant que le projet est ouvert et l'application en marche. Si une autre opération est en cours, la sauvegarde attend sa fin. Les archives créées apparaissent dans la liste et le journal d'activité.
 
-## Tests
+### Shop
+
+Le Shop installe certains fichiers de GitHub dans le dossier `source/` du projet actif :
+
+- [QRNativeGen](https://github.com/LukeCOULON/native_qrcode_pygenerator) : installe `qrnativegen.py`. Exemple depuis `source/` : `python qrnativegen.py https://example.com --save qrcode.png`.
+- [Web Deploy Kit](https://github.com/LukeCOULON/web_deploy_kit) : installe `deploy.py` et `web_deploy/`. Lancez `python deploy.py` depuis `source/`. Il nécessite Python avec Tkinter ; Caddy et cloudflared sont des programmes optionnels séparés pour certaines fonctions.
+
+Utilisez **Voir sur GitHub** pour examiner un dépôt, **Installer** pour l'ajouter, **Annuler l'installation** pour interrompre le téléchargement et **Ouvrir source/** pour ouvrir le dossier du projet dans le gestionnaire de fichiers. Le Shop télécharge une révision fixée depuis la branche `main` sans nécessiter Git. Il ne lance pas les scripts et n'installe pas leurs dépendances. Les fichiers existants ne sont jamais écrasés ; un échec ou une annulation retire les fichiers ajoutés pendant la tentative. La révision, la date et les empreintes des fichiers sont conservées dans `ATK_core/shop/<outil>/manifest.json`, avec le README et la licence du dépôt s'ils existent. L'état installé est propre à chaque projet. La mise à jour et la désinstallation automatiques des outils du Shop ne sont pas encore proposées. Le catalogue est défini dans `core/shop.py`.
+
+### Connecter un client MCP
+
+1. Démarrez le serveur depuis **Serveur MCP** ou avec `serve`.
+2. Copiez la configuration client dans ATK ou depuis `Mcp/client_config.json`. Elle utilise le format courant `mcpServers` ; certains clients demandent un autre format. Le client doit gérer HTTP Streamable et un en-tête `Authorization`.
+3. Copiez les consignes de l'agent dans ATK ou depuis `Mcp/prompt.txt`.
+4. Ouvrez le **guide MCP** à `http://127.0.0.1:<port>/` pour suivre les étapes de connexion. Le point d'accès MCP est `/mcp`.
+
+`client_config.json` et `token.json` contiennent le jeton du projet. Gardez-les privés. La page du guide n'affiche pas le jeton ; `/mcp` exige une authentification Bearer.
+
+### Sécurité
+
+**ATK n'est pas un bac à sable.** Aux niveaux qui autorisent `run_python`, un agent peut exécuter du code avec vos droits système, notamment lire, modifier ou supprimer des fichiers sans passer par les confirmations d'ATK. Utilisez le niveau Lecture ou une machine virtuelle/un conteneur isolé pour du code non fiable. Le serveur écoute uniquement sur `127.0.0.1` et exige un jeton. Les opérations sensibles peuvent demander confirmation ; sans interface ni terminal interactif, elles sont refusées. Le masquage des secrets dans les sorties et journaux est un filtre au mieux.
+
+### Mise à jour d'ATK
+
+Utilisez **Mise à jour ATK** dans la barre latérale. ATK compare sa version locale à la version et à la révision de la branche `main` de [LukeCOULON/ATK_public](https://github.com/LukeCOULON/ATK_public), puis liste les fichiers qui changeraient avant de demander confirmation. L'outil remplace les fichiers du programme ; les projets, sauvegardes, environnements virtuels et données personnelles restent hors de son périmètre. Redémarrez ATK ensuite pour charger le nouveau code et les dépendances.
+
+**Journal des mises à jour** affiche les vingt dernières opérations. L'historique complet et la dernière révision installée sont conservés à côté du lanceur dans `.atk_updates/history.json` et `.atk_updates/state.json`. En cas d'échec pendant le remplacement, les fichiers déjà modifiés sont restaurés. Le dépôt GitHub doit être public ou accessible sans authentification depuis cette machine.
+
+### Tests
 
 ```bash
 .venv/bin/python -m pytest                  # Linux et macOS
 .venv\Scripts\python.exe -m pytest          # Windows
-```
-
-L'état de la version et ce qui reste à faire sont décrits dans `docs/ETAT_v0.1.md`.
-
-### Interface graphique
-
-L’interface PySide6 propose une navigation latérale, une recherche de projets,
-un journal d’activité repliable et une apparence claire ou sombre mémorisée.
-Le bouton **Thème clair / sombre** change le thème ; **Projets** ferme le projet actif et
-revient à l’accueil. Les vues restent accessibles par défilement dans les petites
-fenêtres (taille minimale : 820 × 650).
-
-Le système de design est regroupé dans `interface/design.py` : palettes,
-espacements, rayons, icônes vectorielles, composants et transitions de 160 ms.
-Les analyses de l’environnement s’exécutent en arrière-plan. Les effets de verre
-utilisent des surfaces translucides internes : aucun flou du bureau dépendant
-de Windows ou macOS n’est activé. Les bordures de fenêtre restent natives. Les confirmations, formulaires,
-messages et sélecteurs de dossiers sont intégrés dans la fenêtre principale,
-avec un fond assombri et un focus clavier limité au panneau actif. Échap
-ferme le panneau sans valider l’action.
-
-Aperçus : [accueil clair](docs/previews/projects-light.png) et
-[environnement sombre](docs/previews/environment-dark.png).
-
-Tests de l’interface sans écran :
-
-```bash
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest tests/test_interface.py -q
 ```
 
-Ces tests utilisent des projets temporaires : navigation des cinq pages du
-projet, deux thèmes, redimensionnement, recherche, fermeture/réouverture,
-sauvegarde/vérification/comparaison/restauration/suppression, paramètres,
-démarrage/arrêt MCP et annulation des dialogues au clavier. Le rendu natif des
-fenêtres doit également être vérifié sur macOS et Windows avant distribution.
-
-### Emplacements des projets
-
-L’accueil mémorise les emplacements dans **`<dossier ATK>/projects.txt`**
-(`ATK_HOME/projects.txt` si la variable `ATK_HOME` est définie).
-C’est un fichier texte UTF-8 : un chemin absolu par ligne, lisible, modifiable et
-copiable directement. Il contient les emplacements, pas une copie des sources.
-
-Au lancement, ATK combine les chemins enregistrés avec les projets détectés dans
-son dossier habituel, sans parcourir récursivement le disque. Les projets créés,
-importés ou ouverts via l’interface sont mémorisés automatiquement. La liste
-montre leur emplacement pour distinguer les projets portant le même nom ; la
-recherche porte aussi sur le chemin. Les disques déconnectés et dossiers absents
-restent dans le fichier, avec une entrée « indisponible » dans l’accueil.
-
-Les contrôles utilisent désormais une hauteur de 32 px, des champs plus compacts
-et des boutons à largeur adaptée au texte. Les marges entre sections sont
-conservées pour libérer de l’espace visuel.
-
-### Shop — scripts GitHub
-
-Ouvrez un projet puis l’onglet **Shop** dans la barre latérale. Recherchez un outil,
-consultez son dépôt avec **Voir sur GitHub**, puis cliquez sur **Installer**.
-Le catalogue initial contient :
-
-- [QRNativeGen](https://github.com/LukeCOULON/native_qrcode_pygenerator) : installe
-  `qrnativegen.py` dans `source/`. Depuis ce dossier, lancez par exemple
-  `python qrnativegen.py https://example.com --save qrcode.png`.
-- [Web Deploy Kit](https://github.com/LukeCOULON/web_deploy_kit) : installe
-  `deploy.py` et `web_deploy/` dans `source/`. Depuis ce dossier, lancez
-  `python deploy.py`. Python avec Tkinter est nécessaire ; Caddy et cloudflared
-  s’installent séparément selon les fonctions souhaitées.
-
-Sous Linux et macOS, utilisez `python3` si la commande `python` est absente.
-Le bouton **Ouvrir source/** ouvre le dossier du projet dans l’explorateur.
-
-Le téléchargement se fait en arrière-plan depuis la branche `main` de GitHub,
-avec une révision fixée avant de récupérer l’archive. Git n’est pas nécessaire.
-Le shop ne lance pas les scripts et n’installe pas leurs dépendances.
-Il refuse d’écraser des fichiers ou dossiers existants, ainsi que les liens et
-les chemins sortant de l’archive. Une erreur ou une annulation retire les fichiers
-ajoutés par l’installation. Le bouton **Annuler l’installation** est en bas du catalogue.
-
-La révision, la date et les empreintes des fichiers sont conservées dans
-`ATK_core/shop/<outil>/manifest.json`, avec le README et la licence lorsqu’ils
-sont fournis par le dépôt. L’état installé est mémorisé par projet. Cette première
-version propose l’installation, sans mise à jour ni désinstallation automatique.
-Le catalogue peut être enrichi dans `core/shop.py`.
-
-### Gestion des projets et sauvegardes automatiques
-
-Sur l’accueil, sélectionnez un projet puis choisissez **Afficher** pour l’ouvrir
-avec le gestionnaire de fichiers de l’OS, **Déplacer** pour choisir un dossier de
-destination avec le dialogue natif, ou **Supprimer** pour l’envoyer à la corbeille
-après confirmation. Le déplacement conserve le contenu et actualise
-`projects.txt`. Un dossier du même nom déjà présent à destination bloque
-l’opération. L’importation et l’ouverture d’un dossier utilisent aussi le
-sélecteur de dossiers natif.
-
-Dans **Paramètres** du projet, activez les sauvegardes automatiques et réglez
-l’intervalle en minutes (1 à 10 080). ATK crée une archive de `source/` à chaque
-intervalle tant que le projet est ouvert et l’application en marche. Si une autre
-opération est en cours, la sauvegarde attend qu’elle se termine. La liste des
-sauvegardes et le journal se mettent à jour après création.
-
-### Guide local du serveur MCP
-
-Après avoir démarré le serveur, cliquez sur **Ouvrir le guide MCP**. La page
-s’ouvre dans le navigateur à `http://127.0.0.1:<port>/` et explique la copie de
-la configuration, du prompt et le test de connexion. Cette page ne contient pas
-le jeton ; l’endpoint `/mcp` conserve son authentification Bearer.
+Les tests d'interface utilisent des projets temporaires et un moteur Qt sans écran. Le comportement natif des fenêtres doit aussi être vérifié sur macOS et Windows avant distribution. Les notes de version se trouvent dans `docs/ETAT_v0.1.md`.
