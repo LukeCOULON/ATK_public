@@ -1,4 +1,4 @@
-# ATK — ARLU Dev Tools Kits
+# ATK — ARLU Dev Tools Kits (0.2.1)
 
 [English](#english) · [Français](#français)
 
@@ -38,6 +38,10 @@ Project locations are listed in `<ATK_HOME>/projects.txt`, one absolute UTF-8 pa
 
 The interface offers light and dark themes, a collapsible activity log, keyboard accessible inline confirmations, and a minimum window size of 820 × 650. Press Escape to cancel an inline dialog. The visual components live in `interface/design.py`.
 
+### Desktop shortcut and moving ATK
+
+Use **Raccourci Bureau** in the sidebar to create a desktop shortcut with the system launcher format. Use **Déplacer ATK** to choose a destination with the native folder picker. ATK closes, then moves its entire installation folder and updates the shortcut it created. Its Python environment is rebuilt on the next launch because virtual environments contain absolute paths. If projects are stored inside the installation, their registered paths are updated; their files and backups move with the folder. The destination must not already contain an `ATK` folder.
+
 ### Backups
 
 Backups are ZIP archives of a project's `source/` directory. Exclusions such as `.venv`, `node_modules`, and caches can be edited in **Settings**; a full backup ignores the exclusions. Symbolic links are reported and omitted. Restoring first creates a safety backup and keeps excluded files and existing links.
@@ -70,7 +74,7 @@ Use **View on GitHub** to inspect a repository, **Install** to add it, **Cancel 
 
 Use **Update ATK** in the sidebar. ATK compares its local version with the version and revision on the `main` branch of [LukeCOULON/ATK_public](https://github.com/LukeCOULON/ATK_public), then lists files that would change before asking for confirmation. The updater replaces application files, leaving projects, backups, virtual environments, and personal data outside its scope. Restart ATK afterward to load updated code and dependencies.
 
-**Update history** displays the latest 20 entries. The complete journal and installed revision are saved beside the launcher in `.atk_updates/history.json` and `.atk_updates/state.json`. If file replacement fails, already changed files are restored. The GitHub repository must be publicly accessible, or accessible without authentication from this machine.
+**Historique ATK** displays the latest 20 entries. The complete journal and installed revision are saved beside the launcher in `.atk_updates/history.json` and `.atk_updates/state.json`. If file replacement fails, already changed files are restored. The GitHub repository must be publicly accessible, or accessible without authentication from this machine.
 
 ### Tests
 
@@ -120,6 +124,10 @@ Les emplacements sont listés dans `<ATK_HOME>/projects.txt`, à raison d'un che
 
 L'interface propose les thèmes clair et sombre, un journal d'activité repliable, des confirmations intégrées accessibles au clavier et une taille minimale de 820 × 650. Échap annule un dialogue intégré. Les composants visuels sont dans `interface/design.py`.
 
+### Raccourci Bureau et déplacement d’ATK
+
+Utilisez **Raccourci Bureau** dans la barre latérale pour créer un raccourci au format du système. Avec **Déplacer ATK**, choisissez une destination dans le sélecteur natif. ATK se ferme, déplace ensuite tout son dossier d’installation et actualise le raccourci qu’il a créé. Son environnement Python est recréé au prochain lancement, car les environnements virtuels contiennent des chemins absolus. Si des projets se trouvent dans l’installation, leurs emplacements enregistrés sont actualisés ; leurs fichiers et sauvegardes sont déplacés avec le dossier. La destination ne doit pas déjà contenir un dossier `ATK`.
+
 ### Sauvegardes
 
 Les sauvegardes sont des archives ZIP du dossier `source/` du projet. Les exclusions comme `.venv`, `node_modules` et les caches sont réglables dans **Paramètres** ; une sauvegarde complète les ignore. Les liens symboliques sont signalés et omis. Une restauration crée d'abord une sauvegarde de sécurité et conserve les fichiers exclus ainsi que les liens existants.
@@ -152,7 +160,7 @@ Utilisez **Voir sur GitHub** pour examiner un dépôt, **Installer** pour l'ajou
 
 Utilisez **Mise à jour ATK** dans la barre latérale. ATK compare sa version locale à la version et à la révision de la branche `main` de [LukeCOULON/ATK_public](https://github.com/LukeCOULON/ATK_public), puis liste les fichiers qui changeraient avant de demander confirmation. L'outil remplace les fichiers du programme ; les projets, sauvegardes, environnements virtuels et données personnelles restent hors de son périmètre. Redémarrez ATK ensuite pour charger le nouveau code et les dépendances.
 
-**Journal des mises à jour** affiche les vingt dernières opérations. L'historique complet et la dernière révision installée sont conservés à côté du lanceur dans `.atk_updates/history.json` et `.atk_updates/state.json`. En cas d'échec pendant le remplacement, les fichiers déjà modifiés sont restaurés. Le dépôt GitHub doit être public ou accessible sans authentification depuis cette machine.
+**Historique ATK** affiche les vingt dernières opérations. L'historique complet et la dernière révision installée sont conservés à côté du lanceur dans `.atk_updates/history.json` et `.atk_updates/state.json`. En cas d'échec pendant le remplacement, les fichiers déjà modifiés sont restaurés. Le dépôt GitHub doit être public ou accessible sans authentification depuis cette machine.
 
 ### Tests
 

@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-from PySide6.QtCore import QFile, QSettings, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QFile, QSettings, QStandardPaths, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QApplication,
@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 
 from core import __version__, updater
 from core import backup as backup_core
+from core.installation import create_shortcut, schedule_relocation
 from core.project import (
     DEFAULT_EXCLUSIONS,
     Project,
@@ -42,7 +43,11 @@ from core.project import (
     open_project,
     scan_import,
 )
-from core.project_locations import discover_locations, locations_file, remember_locations
+from core.project_locations import (
+    discover_locations,
+    locations_file,
+    remember_locations,
+)
 from core.project_management import forget_project, move_project
 
 from .backup import BackupTab
@@ -134,9 +139,15 @@ class MainWindow(QMainWindow):
         self.update_button = Button("Mise à jour ATK")
         self.update_button.clicked.connect(self.check_update)
         side.addWidget(self.update_button)
-        history_button = Button("Journal des mises à jour")
+        history_button = Button("Historique ATK")
         history_button.clicked.connect(self.show_update_history)
         side.addWidget(history_button)
+        shortcut_button = Button("Raccourci Bureau")
+        shortcut_button.clicked.connect(self.create_desktop_shortcut)
+        side.addWidget(shortcut_button)
+        move_install_button = Button("Déplacer ATK")
+        move_install_button.clicked.connect(self.move_installation)
+        side.addWidget(move_install_button)
         side.addWidget(label(f"ATK {__version__}  /  Espace local", "eyebrow"))
         outer.addWidget(sidebar)
 
@@ -226,6 +237,38 @@ class MainWindow(QMainWindow):
                                    "Aucune mise à jour enregistrée.")
         except (OSError, ValueError, ProjectError) as exc:
             self.log(f"✖ Journal des mises à jour illisible : {exc}")
+
+    def create_desktop_shortcut(self):
+        root = Path(__file__).resolve().parent.parent
+        desktop = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DesktopLocation)
+        try:
+            path = create_shortcut(root, Path(desktop))
+            self.log(f"✔ Raccourci créé : {path}")
+        except (OSError, ValueError, ProjectError) as exc:
+            self.log(f"✖ Raccourci impossible : {exc}")
+
+    def move_installation(self):
+        if self.tasks.busy:
+            self.log("Attendez la fin de l’opération en cours.")
+            return
+        root = Path(__file__).resolve().parent.parent
+        folder = NativeFileDialog.getExistingDirectory(
+            self, "Déplacer l’installation ATK vers…", str(root.parent)
+        )
+        if not folder:
+            return
+        target = Path(folder) / root.name
+        if not confirm(self, "Déplacer ATK",
+                       f"Déplacer toute l’installation vers {target} ?\n"
+                       "ATK va se fermer. Son environnement Python sera recréé au prochain lancement."):
+            return
+        try:
+            target = schedule_relocation(root, Path(folder))
+            self.log(f"Déplacement planifié vers {target}. Fermeture d’ATK…")
+            self.stop_server()
+            QApplication.instance().quit()
+        except (OSError, ValueError, ProjectError) as exc:
+            self.log(f"✖ Déplacement impossible : {exc}")
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

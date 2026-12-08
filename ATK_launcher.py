@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import platform
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -15,7 +16,13 @@ from importlib.util import find_spec
 from pathlib import Path
 
 from core import __version__, backup, environment
-from core.project import ProjectError, create_project, import_project, list_projects, open_project
+from core.project import (
+    ProjectError,
+    create_project,
+    import_project,
+    list_projects,
+    open_project,
+)
 from core.security import SecurityError
 
 LAUNCHER = Path(__file__).resolve()
@@ -70,6 +77,12 @@ def prepare_environment() -> Path:
     interpreter = VENV / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
     in_venv = Path(sys.prefix).resolve() == VENV.resolve()
 
+    location = VENV / ".atk-location"
+    if VENV.is_dir() and (
+        not location.is_file() or location.read_text(encoding="utf-8") != str(VENV.resolve())
+    ):
+        # Virtual environments contain absolute paths; recreate after moving ATK.
+        shutil.rmtree(VENV)
     VENV.mkdir(exist_ok=True)
     with closing(sqlite3.connect(VENV / ".atk-install.lock", timeout=600)) as lock:
         # Sérialise la création et les installations si deux lanceurs démarrent ensemble.
@@ -89,6 +102,7 @@ def prepare_environment() -> Path:
         elif not (VENV / "pyvenv.cfg").is_file() or not interpreter.is_file():
             status("[ENVIRONNEMENT]", f"Création de {VENV}…")
             subprocess.run([sys.executable, "-m", "venv", str(VENV)], check=True)
+            location.write_text(str(VENV.resolve()), encoding="utf-8")
         else:
             status("[ENVIRONNEMENT]", f"Environnement existant : {VENV}", "32")
     return interpreter
